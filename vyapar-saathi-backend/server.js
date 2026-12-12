@@ -22,8 +22,16 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
+// --- Health Check Endpoints (before protected/feature routes) ---
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', message: 'Vyapar Saathi Server is running!' });
+});
+
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ status: 'ok', message: 'Vyapar Saathi Server is running!' });
+});
+
 // --- API Routes ---
-// This section connects your routes to the server. It was missing.
 app.use('/api/products', productRoutes);
 app.use('/api/sales', saleRoutes);
 app.use('/api/expenses', expenseRoutes);
@@ -32,19 +40,25 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/auth', authRoutes);
 
-// --- Health Check Endpoint ---
-app.get('/api/health', (req, res) => {
-  res.status(200).json({ message: 'Vyapar Saathi Server is running!' });
+// --- Start HTTP Server ---
+app.listen(PORT, () => {
+  console.log(`Server running on port: ${PORT}`);
 });
 
 // --- MongoDB Connection ---
-mongoose.connect(process.env.MONGODB_URI)
-.then(() => {
-  console.log('MongoDB connected successfully.');
-  app.listen(PORT, () => {
-    console.log(`Server running on port: ${PORT}`);
-  });
-})
-.catch((error) => {
-  console.error('MongoDB connection failed:', error.message);
+mongoose.connection.on('disconnected', () => {
+  console.warn('MongoDB disconnected.');
 });
+
+mongoose.connection.on('reconnected', () => {
+  console.log('MongoDB reconnected.');
+});
+
+mongoose
+  .connect(process.env.MONGODB_URI)
+  .then(() => {
+    console.log('MongoDB connected successfully.');
+  })
+  .catch((error) => {
+    console.error('MongoDB initial connection failed:', error.message);
+  });
